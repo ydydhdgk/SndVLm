@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profile</title>
+<style>
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                 Roboto, Helvetica, Arial, sans-serif;
+    color: white;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    background: #000;
+}
+
+.background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #000 center/cover no-repeat;
+    filter: blur(25px) brightness(0.55);
+    z-index: -2;
+}
+
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.35);
+    z-index: -1;
+}
+
+.screen {
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+    height: 100%;
+}
+
+#screen-error {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    cursor: pointer;
+}
+
+.error-icon { font-size: 120px; color: #ffd84a; }
+.error-text { font-size: 20px; color: #ffd84a; }
+
+#screen-main { display: none; flex-direction: column; justify-content: center; align-items: center; }
+
+.avatar {
+    width: 250px;
+    height: 250px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid rgba(255,255,255,0.25);
+    box-shadow: 0 6px 25px rgba(0,0,0,0.5);
+    margin-bottom: 25px;
+    cursor: pointer;
+}
+
+.glass-btn {
+    padding: 14px 42px;
+    font-size: 17px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.95);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 24px;
+    backdrop-filter: blur(35px) saturate(200%);
+    -webkit-backdrop-filter: blur(35px) saturate(200%);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25), inset 0 0 6px rgba(255,255,255,0.12);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.glass-btn:hover { background: rgba(255,255,255,0.1); }
+.glass-btn:active { transform: scale(0.96); background: rgba(255,255,255,0.14); box-shadow: 0 2px 6px rgba(0,0,0,0.3), inset 0 0 8px rgba(255,255,255,0.2); }
+
+input { margin: 10px; }
+
+@media (max-width: 768px) {
+    .avatar { width: 180px; height: 180px; }
+    .glass-btn { width: 80%; max-width: 250px; padding: 14px 0; font-size:16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="background"></div>
+<div class="overlay"></div>
+
+<!-- Экран выбора -->
+<div id="screen-error" class="screen">
+    <div class="error-icon">⚠</div>
+    <div class="error-text">Выберите фото и музыку, чтобы продолжить</div>
+    <input type="file" id="photoInput" accept="image/*">
+    <input type="file" id="musicInput" accept="audio/*">
+    <button class="glass-btn" id="startBtn">Начать</button>
+</div>
+
+<!-- Основной экран -->
+<div id="screen-main" class="screen">
+    <img src="" class="avatar" id="avatarImg">
+    <button class="glass-btn" id="tgBtn">Перейти в Telegram</button>
+</div>
+
+<script>
+let audio = new Audio();
+audio.loop = true;
+
+const screenError = document.getElementById("screen-error");
+const screenMain = document.getElementById("screen-main");
+const startBtn = document.getElementById("startBtn");
+const tgBtn = document.getElementById("tgBtn");
+const photoInput = document.getElementById("photoInput");
+const musicInput = document.getElementById("musicInput");
+const avatarImg = document.getElementById("avatarImg");
+const background = document.querySelector(".background");
+
+// Проверка сохранённого состояния
+const savedPhoto = localStorage.getItem("photo");
+const savedMusic = localStorage.getItem("music");
+
+if(savedPhoto && savedMusic){
+    avatarImg.src = savedPhoto;
+    background.style.backgroundImage = `url(${savedPhoto})`;
+    audio.src = savedMusic;
+    screenMain.style.display = "flex";
+    audio.play().catch(()=>console.log("Автовоспроизведение запрещено"));
+} else {
+    screenError.style.display = "flex";
+}
+
+// Старт после выбора файлов
+startBtn.addEventListener("click", () => {
+    const photoFile = photoInput.files[0];
+    const musicFile = musicInput.files[0];
+
+    if (!photoFile || !musicFile) {
+        alert("Пожалуйста, выберите фото и музыку!");
+        return;
+    }
+
+    const photoURL = URL.createObjectURL(photoFile);
+    const musicURL = URL.createObjectURL(musicFile);
+
+    avatarImg.src = photoURL;
+    background.style.backgroundImage = `url(${photoURL})`;
+    audio.src = musicURL;
+    audio.play().catch(()=>console.log("Автовоспроизведение запрещено"));
+
+    // Сохраняем в localStorage
+    localStorage.setItem("photo", photoURL);
+    localStorage.setItem("music", musicURL);
+
+    screenError.style.display = "none";
+    screenMain.style.display = "flex";
+});
+
+// Переход в Telegram
+tgBtn.addEventListener("click", () => {
+    window.location.href = "https://t.me/biskvit701";
+});
+
+// Счётчик кликов на аватар для изменения
+let clickCount = 0;
+avatarImg.addEventListener("click", () => {
+    clickCount++;
+    if(clickCount >= 5){
+        clickCount = 0;
+        // Открываем экран выбора снова
+        screenMain.style.display = "none";
+        screenError.style.display = "flex";
+        alert("Вы можете выбрать новое фото и музыку");
+    }
+});
+</script>
+
+</body>
+</html>
